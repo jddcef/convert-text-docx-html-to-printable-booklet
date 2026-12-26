@@ -98,7 +98,8 @@ function assertInk(path, pages, marginMm, across = 1) {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const inX = x % half;
-        if (inX > m - 2 && inX < half - m + 2 && y > m - 3 && y < H - m + 3) continue;
+        // Letters such as "j" are drawn to hang a little over their own left edge.
+        if (inX > m - 4 && inX < half - m + 4 && y > m - 3 && y < H - m + 3) continue;
         assert.ok(!dark(x, y), `ink in the margin at ${x},${y}`);
       }
     }
@@ -159,6 +160,30 @@ test('a booklet has the right pages side by side', async () => {
   const reading = [];
   sides.forEach((s, i) => [0, 1].forEach((k) => (reading[order[i][k]] = s.words.filter((q) => (q.x0 < s.w / 2) === (k === 0)).map((q) => q.text).join(' '))));
   assert.equal(reading.slice(1).join(' ').replace(/\s+/g, ' '), marks.join(' '));
+});
+
+test('saves at the document size, A4 or as a booklet, whichever is chosen', async () => {
+  await openDoc('a5.docx', docx({ paragraphs: 5, section: '<w:pgSz w:w="8391" w:h="11906"/>' }));
+  assert.equal(await page.textContent('#size option:checked'), 'Same as document (A5)');
+  const check = async (w, h, across) => {
+    const path = await savePdf();
+    const pages = readPdf(path);
+    assert.ok(Math.abs(pages[0].w - w * MM) < 1 && Math.abs(pages[0].h - h * MM) < 1, `${pages[0].w} x ${pages[0].h}`);
+    assertInk(path, pages, 10, across);
+  };
+  await check(148, 210);
+  await page.selectOption('#size', 'A4');
+  await settled();
+  await check(210, 297);
+  // Saving straight after switching must wait for the booklet, not save the old pages.
+  await page.check('input[value=booklet]', { force: true });
+  await check(297, 210, 2);
+  await page.check('input[value=pages]', { force: true });
+  await page.selectOption('#size', 'own');
+  await settled();
+  await check(148, 210);
+  await openDoc('plain.txt', prose(50));
+  assert.equal(await page.textContent('#size option:checked'), 'A4');
 });
 
 test('HTML keeps its structure and nothing hidden or remote gets in', async () => {

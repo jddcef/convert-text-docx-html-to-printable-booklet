@@ -2,6 +2,7 @@
 
 import { unzipSync, strFromU8 } from 'fflate';
 import { commonest, finishDoc, inkColor } from './model.js';
+import { paperOf } from './paper.js';
 import { numberLabel } from './parse-html.js';
 
 const kids = (e, name) => (e ? [...e.children].filter((c) => c.localName === name) : []);
@@ -506,5 +507,14 @@ export function parseDocx(bytes) {
     for (const b of list) if (b.t === 'p') delete b.beforePt;
   };
   convert(blocks);
-  return finishDoc({ blocks, warnings: [...warnings] });
+  // Each section of a Word document can have its own page size; the first one is used.
+  const papers = deep(body, 'sectPr')
+    .map((s) => kid(s, 'pgSz'))
+    .filter(Boolean)
+    .map((z) => paperOf(num(attr(z, 'w')) / 20, num(attr(z, 'h')) / 20))
+    .filter(Boolean);
+  const paper = papers[0] || null;
+  if (papers.some((p) => p.name !== paper.name)) warnings.add(`This document mixes page sizes. "Same as document" uses the first one, ${paper.name}.`);
+
+  return { ...finishDoc({ blocks, warnings: [...warnings] }), paper };
 }

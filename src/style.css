@@ -51,6 +51,7 @@ button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px
 #review-list b { color: var(--ink); }
 #output { padding: 16px 20px 40px; min-width: 0; }
 #result { background: #fff; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+#format { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 14px; max-width: 560px; }
 #summary { font-size: 1.2rem; font-weight: 600; margin: 0; }
 #summary.bad { color: var(--bad); }
 #detail { margin: 4px 0 12px; color: var(--soft); }
@@ -62,8 +63,14 @@ figure { margin: 0; max-width: 100%; }
 figure canvas { display: block; width: 100%; background: #fff; box-shadow: 0 1px 5px #1c273340; }
 figcaption { text-align: center; font-size: .875rem; color: var(--soft); padding-top: 6px; }
 .empty { color: var(--soft); margin: 80px 0; }
+@media (min-width: 861px) { .choices.wrap label { flex-basis: 0; } }
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); }
-  #controls { padding: 12px 12px 0; }
-  #output { padding: 12px 12px 32px; }
+  /* On a phone: the document, how to save it, ways to save space, then the pages. */
+  main { gap: 12px; padding: 12px 12px 32px; }
+  #controls, #output { display: contents; }
+  #source { order: 1; }
+  #result { order: 2; margin: 0; }
+  #options { order: 3; }
+  #pages { order: 4; }
 }

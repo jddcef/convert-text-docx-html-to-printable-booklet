@@ -1,14 +1,7 @@
 // Finds the biggest font that puts a document on the chosen number of pages.
 
 import { layout } from './layout.js';
-
-const MM = 72 / 25.4;
-export const PAPERS = {
-  A4: { name: 'A4', w: 210 * MM, h: 297 * MM },
-  A5: { name: 'A5', w: 148 * MM, h: 210 * MM },
-  A3: { name: 'A3', w: 297 * MM, h: 420 * MM },
-  Letter: { name: 'US Letter', w: 612, h: 792 },
-};
+import { MM, PAPERS } from './paper.js';
 
 export const SMALLEST_PT = 4;
 const STEP = 0.05;
@@ -17,7 +10,7 @@ const LOOSEST_LINES = 1.5;
 
 export const DEFAULTS = {
   booklet: false,
-  paper: 'A4',
+  paper: PAPERS.A4,
   pages: 1,
   minMargin: 10,
   minLineSpacing: 1.15,
@@ -31,7 +24,7 @@ export const DEFAULTS = {
 
 // A booklet page is half a sheet.
 export function pageSize(o) {
-  const p = PAPERS[o.paper];
+  const p = o.paper;
   return o.booklet ? { w: p.h / 2, h: p.w } : { w: p.w, h: p.h };
 }
 

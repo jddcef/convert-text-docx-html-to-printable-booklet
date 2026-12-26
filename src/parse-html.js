@@ -1,6 +1,7 @@
 // Reads HTML by letting the browser style it in a sealed frame: no scripts, and the page's security
 // policy, which the frame inherits, blocks every network request.
 
+import { paperFromCss } from './paper.js';
 import { commonest, finishDoc, inkColor } from './model.js';
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'CANVAS', 'INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'HEAD', 'TITLE', 'META', 'LINK']);
@@ -55,7 +56,7 @@ export function numberLabel(n, format) {
 export async function parseHtml(source) {
   const frame = await openFrame(source);
   try {
-    return read(frame.contentDocument.body, frame.contentWindow);
+    return { ...read(frame.contentDocument.body, frame.contentWindow), paper: paperFromCss(source) };
   } finally {
     frame.remove();
   }

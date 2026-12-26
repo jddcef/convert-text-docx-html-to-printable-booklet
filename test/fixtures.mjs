@@ -23,7 +23,7 @@ const para = (inner, props = '') => `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : 
 const cell = (text) => `<w:tc><w:tcPr><w:tcW w="3000" w:type="dxa"/></w:tcPr>${para(run(text))}</w:tc>`;
 const list = (id, lvl = 0) => `<w:numPr><w:ilvl w:val="${lvl}"/><w:numId w:val="${id}"/></w:numPr>`;
 
-export function docx({ paragraphs = 14 } = {}) {
+export function docx({ paragraphs = 14, section = '' } = {}) {
   const body = [
     para(run('Sunday Reflection'), '<w:pStyle w:val="Heading1"/>'),
     para(run('A centred line', '<w:i/>'), '<w:jc w:val="center"/>'),
@@ -41,7 +41,7 @@ export function docx({ paragraphs = 14 } = {}) {
   return zipSync({
     '_rels/.rels': x(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`),
     'word/_rels/document.xml.rels': x(`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${REL}/numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="${REL}/footnotes" Target="footnotes.xml"/><Relationship Id="rId9" Type="${REL}/image" Target="media/image1.png"/></Relationships>`),
-    'word/document.xml': x(`<w:document ${W}><w:body>${body}<w:sectPr/></w:body></w:document>`),
+    'word/document.xml': x(`<w:document ${W}><w:body>${body}<w:sectPr>${section}</w:sectPr></w:body></w:document>`),
     'word/styles.xml': x(`<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders><w:top w:val="single"/></w:tblBorders></w:tblPr></w:style></w:styles>`),
     'word/numbering.xml': x(`<w:numbering ${W}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl><w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%2)"/><w:pPr><w:ind w:left="1440" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`),
     'word/footnotes.xml': x(`<w:footnotes ${W}><w:footnote w:id="2">${para(run('A note about nets.'))}</w:footnote></w:footnotes>`),

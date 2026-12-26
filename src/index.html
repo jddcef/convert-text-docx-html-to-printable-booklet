@@ -34,24 +34,6 @@
 
     <form id="options" hidden>
       <div class="card">
-        <h2>Print as</h2>
-        <div class="choices">
-          <label><input type="radio" name="mode" value="pages" checked> <span>Pages</span></label>
-          <label><input type="radio" name="mode" value="booklet"> <span>Folded booklet</span></label>
-        </div>
-        <div class="row">
-          <label for="paper">Paper</label>
-          <select id="paper"></select>
-        </div>
-        <h3 id="count-title">How many pages?</h3>
-        <div id="counts" class="choices wrap" role="radiogroup" aria-labelledby="count-title"></div>
-        <div class="row">
-          <label for="count" id="count-label">Other number of pages</label>
-          <input type="number" id="count" min="1" max="400" inputmode="numeric">
-        </div>
-      </div>
-
-      <div class="card">
         <h2>Ways to save space</h2>
         <h3>Layout only</h3>
         <p class="hint">Font size, margins and spacing are always adjusted.</p>
@@ -86,17 +68,29 @@
         <label class="check"><input type="checkbox" id="numbers"> <span>Add page numbers</span></label>
         <label class="check"><input type="checkbox" id="breaks"> <span>Keep the document's own page breaks</span></label>
       </details>
-
-      <div class="card" id="duplex-card" hidden>
-        <h2>Your printer</h2>
-        <div class="row"><label for="duplex">Double-sided</label>
-          <select id="duplex"><option value="short">Flip on short edge</option><option value="long">Flip on long edge</option><option value="hand">I turn it by hand</option></select></div>
-      </div>
     </form>
   </section>
 
   <section id="output" aria-label="Preview">
     <div id="result" hidden>
+      <form id="format">
+        <h2 id="mode-title">Save as</h2>
+        <div class="choices" role="radiogroup" aria-labelledby="mode-title">
+          <label><input type="radio" name="mode" value="pages" checked> <span>Ordinary pages</span></label>
+          <label><input type="radio" name="mode" value="booklet"> <span>Folded booklet</span></label>
+        </div>
+        <div class="row" id="size-row"><label for="size">Page size</label><select id="size"></select></div>
+        <div class="row" id="sheet-row" hidden><label for="sheet">Paper to print on</label><select id="sheet"></select></div>
+        <p class="hint" id="sheet-note" hidden></p>
+        <h3 id="count-title">How many pages?</h3>
+        <div id="counts" class="choices wrap" role="radiogroup" aria-labelledby="count-title"></div>
+        <div class="row">
+          <label for="count" id="count-label">Other number of pages</label>
+          <input type="number" id="count" min="1" max="400" inputmode="numeric">
+        </div>
+        <div class="row" id="duplex-row" hidden><label for="duplex">Double-sided</label>
+          <select id="duplex"><option value="short">Flip on short edge</option><option value="long">Flip on long edge</option><option value="hand">I turn it by hand</option></select></div>
+      </form>
       <p id="summary" role="status"></p>
       <p id="detail"></p>
       <div id="actions">

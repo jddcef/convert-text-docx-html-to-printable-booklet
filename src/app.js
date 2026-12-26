@@ -1,6 +1,7 @@
 import { listReferences, removeReferences } from './model.js';
 import { prepare, layout } from './layout.js';
-import { DEFAULTS, PAPERS, biggestSize, bookletSides, fit, pageSize } from './fit.js';
+import { PAPERS } from './paper.js';
+import { DEFAULTS, biggestSize, bookletSides, fit, pageSize } from './fit.js';
 import { makePdf } from './pdf.js';
 import { decodeText, parseText } from './parse-text.js';
 import { parseHtml } from './parse-html.js';
@@ -23,7 +24,16 @@ const HARD_TO_READ = 8;
 const state = { doc: null, name: 'Document', refs: [], overrides: new Map(), count: null, result: null, fonts: null, run: 0 };
 
 for (const [k, f] of Object.entries(FAMILIES)) $('font').append(el('option', { value: k, textContent: f.label }));
-for (const [k, p] of Object.entries(PAPERS)) $('paper').append(el('option', { value: k, textContent: p.name }));
+for (const [k, p] of Object.entries(PAPERS)) $('sheet').append(el('option', { value: k, textContent: p.name }));
+
+// "Same as document" comes first and is chosen, when the document says what size it is.
+function offerSizes(own) {
+  $('size').replaceChildren(
+    ...(own ? [el('option', { value: 'own', textContent: `Same as document (${own.name})` })] : []),
+    ...Object.entries(PAPERS).filter(([, p]) => p !== own).map(([k, p]) => el('option', { value: k, textContent: p.name })),
+  );
+  $('sheet').value = own === PAPERS.Letter ? 'Letter' : 'A4';
+}
 
 // ---------------------------------------------------------------- opening documents
 
@@ -33,6 +43,7 @@ async function open(read, name, label) {
     const doc = await read();
     if (!doc.blocks.length) throw new DocumentError('No text was found in this document.');
     Object.assign(state, { doc, name, refs: listReferences(doc), overrides: new Map(), count: null });
+    offerSizes(doc.paper);
     $('file-name').textContent = label;
     $('file-note').textContent = 'Open a different file';
     $('warnings').replaceChildren(...doc.warnings.map((w) => el('li', { textContent: w })));
@@ -101,7 +112,7 @@ function options() {
   return {
     ...DEFAULTS,
     booklet: booklet(),
-    paper: $('paper').value,
+    paper: booklet() ? PAPERS[$('sheet').value] : $('size').value === 'own' ? state.doc.paper : PAPERS[$('size').value],
     minMargin: Number($('margin').value),
     minLineSpacing: Number($('lines').value),
     maxSize: Number($('largest').value),
@@ -116,15 +127,18 @@ function options() {
 const cutKinds = () => new Set([...($('cut-bible').checked ? ['bible'] : []), ...($('cut-url').checked ? ['url'] : [])]);
 const removedIds = (kinds) => new Set(state.refs.filter((r) => kinds.has(r.kind) && (state.overrides.get(r.id) ?? r.safe)).map((r) => r.id));
 
-$('options').addEventListener('submit', (e) => e.preventDefault());
-$('options').addEventListener('change', (e) => {
-  if (e.target.name === 'mode' || e.target.id === 'paper') state.count = null;
+const changed = (e) => {
+  if (e.target.name === 'mode' || e.target.id === 'size' || e.target.id === 'sheet') state.count = null;
   if (e.target.name === 'count') state.count = Number(e.target.value);
   if (e.target.id === 'count') state.count = Math.min(400, Math.max(1, Math.round(Number(e.target.value)) || 1));
   if (e.target.dataset.ref) state.overrides.set(Number(e.target.dataset.ref), e.target.checked);
   if (e.target.id === 'duplex') showActions();
   else update();
-});
+};
+for (const id of ['options', 'format']) {
+  $(id).addEventListener('submit', (e) => e.preventDefault());
+  $(id).addEventListener('change', changed);
+}
 $('order').addEventListener('change', () => showPages());
 
 function showReview(kinds) {
@@ -151,10 +165,15 @@ async function update() {
   const run = ++state.run;
   const stale = () => run !== state.run;
   $('pages').classList.add('busy');
+  setReady(false);
   const o = options();
   const kinds = cutKinds();
   $('join-row').hidden = !o.join;
-  $('duplex-card').hidden = !o.booklet;
+  $('duplex-row').hidden = !o.booklet;
+  $('sheet-row').hidden = !o.booklet;
+  $('sheet-note').hidden = !o.booklet;
+  $('sheet-note').textContent = `Each sheet is folded in half, so a booklet page is half of ${o.paper.name}.`;
+  $('size-row').hidden = o.booklet;
   showReview(kinds);
   await breathe();
   try {
@@ -177,6 +196,7 @@ async function update() {
     $('count-label').textContent = o.booklet ? 'Other number of sheets' : 'Other number of pages';
     $('count-title').textContent = o.booklet ? 'How many sheets of paper?' : 'How many pages?';
     showResult(o, count);
+    setReady(true);
     await showPages();
 
     const from = Math.max(1, advised - 2);
@@ -216,6 +236,10 @@ async function update() {
     if (!stale()) $('pages').classList.remove('busy');
   }
 }
+// Nothing can be saved while the choices on screen are still being fitted.
+function setReady(ready) {
+  for (const id of ['print', 'print-backs', 'download']) $(id).disabled = !ready;
+}
 const pt2 = (n) => `${n.toFixed(2).replace(/0$/, '').replace(/\.0$/, '')} pt`;
 
 function pagesAt(prepared, o, size) {
@@ -244,7 +268,7 @@ function showCounts(list, chosen, o, sizes) {
 function showResult(o, count) {
   const r = state.result;
   $('result').hidden = false;
-  const paper = PAPERS[o.paper].name;
+  const paper = o.paper.name;
   const target = o.booklet ? `${plural(count, 'sheet')} of ${paper}` : `${plural(count, 'page')} of ${paper}`;
   const ok = r && !r.overflow;
   $('actions').hidden = !ok;
@@ -390,7 +414,7 @@ function onClick(id, act) {
       console.error(e);
       $('print-note').textContent = 'Sorry, the PDF could not be made.';
     } finally {
-      $(id).disabled = false;
+      setReady(!$('pages').classList.contains('busy'));
     }
   });
 }

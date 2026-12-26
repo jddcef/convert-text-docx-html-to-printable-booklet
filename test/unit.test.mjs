@@ -6,6 +6,7 @@ import { FontSet } from '../src/fonts.js';
 import { listReferences, paragraphText, removeReferences } from '../src/model.js';
 import { layout, prepare } from '../src/layout.js';
 import { biggestSize, bookletSides, fit } from '../src/fit.js';
+import { PAPERS, paperFromCss, paperOf } from '../src/paper.js';
 import { parseText } from '../src/parse-text.js';
 import { prose } from './fixtures.mjs';
 
@@ -113,4 +114,14 @@ test('options never make the text smaller', () => {
   const plain = biggestSize(p, { pages: 1, shrinkRefs: false });
   assert.ok(biggestSize(p, { pages: 1 }) >= plain);
   assert.ok(fit(p, { pages: 1, join: 8 }).size > plain);
+});
+
+test('recognises page sizes', () => {
+  assert.equal(paperOf(595.3, 841.9), PAPERS.A4);
+  assert.equal(paperOf(841.9, 595.3).name, 'A4 landscape');
+  assert.equal(paperOf(400, 600).name, '141 × 212 mm');
+  assert.equal(paperOf(0, 600), null);
+  assert.equal(paperFromCss('@page WordSection1\n\t{size:419.55pt 595.3pt;margin:72pt}'), PAPERS.A5);
+  assert.equal(paperFromCss('@page { margin: 1cm; size: letter landscape }').name, 'US Letter landscape');
+  assert.equal(paperFromCss('p { font-size: 12pt }'), null);
 });

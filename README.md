@@ -6,7 +6,7 @@ It is a single web page. **Your document never leaves your device**: everything 
 
 ## Using it
 
-Open `docs/index.html` in a browser on a computer or phone. Open a `.docx`, `.txt` or `.html` file, or paste text. Pick the number of pages, or sheets for a booklet, then open the PDF to print it, or download it.
+Open `docs/index.html` in a browser on a computer or phone. Open a `.docx`, `.txt` or `.html` file, or paste text. Under "Save as", choose ordinary pages or a folded booklet. Ordinary pages can be the same size as the document, when it says what size it is, or A4, A5, A3 or US Letter. Pick the number of pages, or sheets for a booklet, then open the PDF to print it, or download it.
 
 The PDF is what has been fitted, so print that. Every word is placed by the tool itself using fonts built into the PDF, so the result does not change between computers, browsers or printers.
 
