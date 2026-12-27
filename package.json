@@ -1,0 +1,19 @@
+{
+  "name": "printable-booklet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fit a Word, text or HTML document onto a whole number of pages, or a folded booklet, entirely in the browser.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "fflate": "^0.8.4",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

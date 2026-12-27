@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- connect-src 'none' and the lack of any web address below mean the browser itself stops this page from sending anything. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Printable booklet</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>Printable booklet</h1>
+  <p>Fits a document onto the pages you have, with the biggest text that will go. Your document stays on this device.</p>
+</header>
+<main>
+  <section id="controls" aria-label="Settings">
+    <div class="card" id="source">
+      <h2>Document</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".docx,.txt,.text,.md,.html,.htm,.doc">
+        <strong id="file-name">Open a file</strong>
+        <span id="file-note">Word (.docx), text or HTML. You can also drop it here.</span>
+      </label>
+      <details id="paste-box">
+        <summary>Paste text instead</summary>
+        <div id="paste" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Paste or type your text here"></div>
+        <button type="button" id="use-paste">Use this text</button>
+      </details>
+      <p id="error" role="alert" hidden></p>
+      <ul id="warnings" hidden></ul>
+    </div>
+
+    <form id="options" hidden>
+      <div class="card">
+        <h2>Ways to save space</h2>
+        <h3>Layout only</h3>
+        <p class="hint">Font size, margins and spacing are always adjusted.</p>
+        <label class="check"><input type="checkbox" id="shrink" checked> <span>Shrink references where it saves a line</span></label>
+        <h3>Changes paragraphs</h3>
+        <label class="check"><input type="checkbox" id="join"> <span>Join very short paragraphs onto the one before<small id="gain-join"></small></span></label>
+        <div class="row sub" id="join-row" hidden>
+          <label for="join-words">Up to this many words</label>
+          <input type="number" id="join-words" min="1" max="30" value="8" inputmode="numeric">
+        </div>
+        <h3>Removes content</h3>
+        <label class="check"><input type="checkbox" id="cut-bible"> <span>Remove Bible references<small id="gain-bible"></small></span></label>
+        <label class="check"><input type="checkbox" id="cut-url"> <span>Remove web addresses<small id="gain-url"></small></span></label>
+        <details id="review" hidden>
+          <summary></summary>
+          <p class="hint">Ticked items are removed. Those inside a sentence are kept unless you tick them.</p>
+          <ul id="review-list"></ul>
+        </details>
+      </div>
+
+      <details class="card">
+        <summary><h2>Text and limits</h2></summary>
+        <div class="row"><label for="font">Font</label><select id="font"></select></div>
+        <div class="row"><label for="margin">Smallest margin</label>
+          <select id="margin"><option value="5">5 mm</option><option value="8">8 mm</option><option value="10" selected>10 mm</option><option value="12.7">12.7 mm</option><option value="15">15 mm</option><option value="20">20 mm</option></select></div>
+        <div class="row"><label for="lines">Tightest line spacing</label>
+          <select id="lines"><option value="1.05">1.05</option><option value="1.1">1.1</option><option value="1.15" selected>1.15</option><option value="1.2">1.2</option><option value="1.3">1.3</option><option value="1.5">1.5</option></select></div>
+        <div class="row"><label for="largest">Largest text</label>
+          <select id="largest"><option>12</option><option>14</option><option>16</option><option selected>18</option><option>24</option><option>36</option><option>72</option></select></div>
+        <div class="row"><label for="align">Alignment</label>
+          <select id="align"><option value="">As in the document</option><option value="left">Left</option><option value="justify">Justified</option></select></div>
+        <label class="check"><input type="checkbox" id="numbers"> <span>Add page numbers</span></label>
+        <label class="check"><input type="checkbox" id="breaks"> <span>Keep the document's own page breaks</span></label>
+      </details>
+    </form>
+  </section>
+
+  <section id="output" aria-label="Preview">
+    <div id="result" hidden>
+      <form id="format">
+        <h2 id="mode-title">Save as</h2>
+        <div class="choices" role="radiogroup" aria-labelledby="mode-title">
+          <label><input type="radio" name="mode" value="pages" checked> <span>Ordinary pages</span></label>
+          <label><input type="radio" name="mode" value="booklet"> <span>Folded booklet</span></label>
+        </div>
+        <div class="row" id="size-row"><label for="size">Page size</label><select id="size"></select></div>
+        <div class="row" id="sheet-row" hidden><label for="sheet">Paper to print on</label><select id="sheet"></select></div>
+        <p class="hint" id="sheet-note" hidden></p>
+        <h3 id="count-title">How many pages?</h3>
+        <div id="counts" class="choices wrap" role="radiogroup" aria-labelledby="count-title"></div>
+        <div class="row">
+          <label for="count" id="count-label">Other number of pages</label>
+          <input type="number" id="count" min="1" max="400" inputmode="numeric">
+        </div>
+        <div class="row" id="duplex-row" hidden><label for="duplex">Double-sided</label>
+          <select id="duplex"><option value="short">Flip on short edge</option><option value="long">Flip on long edge</option><option value="hand">I turn it by hand</option></select></div>
+      </form>
+      <p id="summary" role="status"></p>
+      <p id="detail"></p>
+      <div id="actions">
+        <button type="button" id="print" class="main">Open to print</button>
+        <button type="button" id="download">Download PDF</button>
+        <button type="button" id="print-backs" hidden>Print backs</button>
+      </div>
+      <p id="print-note" class="hint"></p>
+      <label class="check" id="order-row" hidden><input type="checkbox" id="order"> <span>Show in reading order</span></label>
+    </div>
+    <div id="pages"><p class="empty">Your pages will show here.</p></div>
+  </section>
+</main>
+<!--FONTS-->
+<script>/*JS*/</script>
+</body>
+</html>
