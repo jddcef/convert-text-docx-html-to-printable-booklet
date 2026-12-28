@@ -318,6 +318,7 @@ function flowParagraph(q, width, ctx, out) {
       keepLines: p.kind === 'h' && i < lines.length - 1,
       brk: i === 0 && !!p.pageBreak && ctx.hardBreaks,
       marker: i === 0 && q.marker ? { ...q.marker, x: markerX - indent } : null,
+      head: p.kind === 'h',
       no: i,
       of: lines.length,
       joinable: i === lines.length - 1 && q.plain && !line.items.some(({ x }) => x.t === 'tab'),
@@ -441,12 +442,14 @@ function splitRow(row, room) {
   }
   if (!moved) return null;
   const make = (cells) => ({ ...row, cells, brk: false, h: 2 * row.pad + Math.max(0, ...cells.map((c) => stackHeight(c.items))) });
-  return [make(head), { ...make(tail), gap: 0 }];
+  return [make(head), { ...make(tail), gap: 0, rest: true }];
 }
 
 // Puts items on pages. Returns null if something cannot fit on a page of its own, or if more than
 // maxPages would be needed.
-function paginate(items, height, maxPages, tidyBreaks) {
+// whole: null, or 'pages' to keep each paragraph on one page, or 'turns' to also let it run between
+// two pages that face each other in an open booklet (2 and 3, 4 and 5, and so on).
+function paginate(items, height, maxPages, tidyBreaks, whole) {
   const pages = [[]];
   let y = 0;
   const newPage = () => {
@@ -460,13 +463,48 @@ function paginate(items, height, maxPages, tidyBreaks) {
     for (let j = i; j < items.length; j++) {
       const it = items[j];
       const pull = it.t === 'line' && tidyBreaks && it.of > 1 && (it.no === 0 || it.no === it.of - 2);
-      h += (j > i ? it.gap : 0) + (it.t === 'row' ? Math.min(it.h, height * 0.4) : it.h);
+      h += (j > i ? it.gap : 0) + (it.t === 'row' && !(whole && it.h <= height) ? Math.min(it.h, height * 0.4) : it.h);
       if (!(it.keep || it.keepLines || pull)) break;
     }
     return h;
   };
+  const mayBreakAfter = (page) => !whole || facesNext(page, whole);
+  // The last item of the paragraph that starts at i, along with whatever its heading must stay with.
+  const endOf = (i) => {
+    let j = i;
+    while (j + 1 < items.length && !items[j + 1].brk && (items[j].keep || items[j].keepLines || (items[j].t === 'line' && items[j].no < items[j].of - 1))) j++;
+    return j;
+  };
+  // Would items i to end, started at height y on this page, avoid every break that is not allowed?
+  const staysWhole = (i, end, y0, page) => {
+    let at = y0;
+    for (let j = i; j <= end; j++) {
+      const gap = at > 0 ? items[j].gap : 0;
+      const need = together(j);
+      if (at > 0 && ((at + gap + need > height + EPS && need <= height + EPS) || at + gap + items[j].h > height + EPS)) {
+        if (j > i && !mayBreakAfter(page)) return false;
+        page++;
+        at = 0;
+      }
+      at += (at > 0 ? gap : 0) + items[j].h;
+      if (at > height + EPS) return false;
+    }
+    return true;
+  };
+  let gaveUp = false; // on a run of paragraphs chained together that is too long to keep as one
   for (let i = 0; i < items.length; i++) {
     let it = items[i];
+    if (whole && it.t === 'line' && it.no === 0) {
+      const chained = i > 0 && items[i - 1].keep;
+      if (!chained) gaveUp = false;
+      if (y > 0 && !it.brk && (!chained || (gaveUp && !items[i - 1].head))) {
+        const end = endOf(i);
+        if (!staysWhole(i, end, y, pages.length)) {
+          if (!staysWhole(i, end, 0, pages.length + 1)) gaveUp = true;
+          else if (!newPage()) return null;
+        }
+      } else if (!chained) gaveUp = !staysWhole(i, endOf(i), 0, pages.length);
+    }
     if (it.brk && y > 0 && !newPage()) return null;
     let gap = y > 0 ? it.gap : 0;
     const need = together(i);
@@ -475,7 +513,7 @@ function paginate(items, height, maxPages, tidyBreaks) {
       gap = 0;
     }
     while (y + gap + it.h > height + EPS) {
-      const parts = it.t === 'row' && (it.h > height * 0.4 || y === 0) ? splitRow(it, height - y - gap) : null;
+      const parts = it.t === 'row' && (y === 0 || (whole ? mayBreakAfter(pages.length) || it.h > 2 * height : it.h > height * 0.4)) ? splitRow(it, height - y - gap) : null;
       if (parts) {
         pages[pages.length - 1].push({ it: parts[0], y: y + gap });
         it = parts[1];
@@ -487,6 +525,19 @@ function paginate(items, height, maxPages, tidyBreaks) {
     y += gap + it.h;
   }
   return pages;
+}
+
+// Booklet pages 2 and 3, 4 and 5 and so on lie side by side when it is open.
+const facesNext = (page, whole) => whole === 'turns' && page % 2 === 0;
+
+// Paragraphs left split where they should not be, because they are too long for any page.
+function countSplits(pages, whole) {
+  let n = 0;
+  for (let p = 1; p < pages.length; p++) {
+    const first = pages[p][0]?.it;
+    if (first && (first.no > 0 || first.rest) && !facesNext(p, whole)) n++;
+  }
+  return n;
 }
 
 // ---------------------------------------------------------------- positions
@@ -588,7 +639,7 @@ function drawItem(it, x, y, unit, ops) {
 
 /**
  * Lays a prepared document out at one exact setting.
- * s: {size, width, height, lineSpacing, gapScale, maxPages, shrinkRefs, join, align, hardBreaks, tidyBreaks}
+ * s: {size, width, height, lineSpacing, gapScale, maxPages, shrinkRefs, join, align, hardBreaks, tidyBreaks, whole}
  *    size, width and height are in points; width and height are the text area of a page.
  * Returns null when it does not fit, else {pages, stats}. pages() gives drawing instructions in
  * points, measured from the top left of the text area.
@@ -610,8 +661,9 @@ export function layout(prepared, s) {
   };
   const items = flow(capPictures(prepared.blocks, height), width, ctx);
   if (ctx.overflow) return null;
-  const pages = paginate(items, height, s.maxPages ?? Infinity, s.tidyBreaks);
+  const pages = paginate(items, height, s.maxPages ?? Infinity, s.tidyBreaks, s.whole);
   if (!pages) return null;
+  ctx.stats.split = s.whole ? countSplits(pages, s.whole) : 0;
   return {
     stats: ctx.stats,
     count: pages.length,

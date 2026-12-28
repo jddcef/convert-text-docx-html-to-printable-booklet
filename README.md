@@ -35,6 +35,10 @@ No words are lost, but the paragraph structure changes.
 
 Everything found is listed, so you can choose what goes. A reference that is part of a sentence, as in "In John 3:16 we read", is kept unless you tick it, because removing it would break the sentence.
 
+## Keeping paragraphs whole
+
+Tick "Don't split paragraphs across pages" to have each paragraph stay on one page. In a booklet, a paragraph may still run between two pages that face each other when it is open, such as 2 and 3, but never over a page turn. The text may come out smaller, because pages cannot always be filled to the bottom. A paragraph too long to fit is still split, and the app says so.
+
 ## Booklets
 
 Each sheet of paper is folded in half to make four booklet pages, so a booklet's page count is always a multiple of 4. The PDF has the pages already in folding order. Print double-sided, flipping on the short edge, then stack and fold. There are also settings for printers that flip on the long edge or only print one side.

@@ -20,6 +20,7 @@ export const DEFAULTS = {
   join: 0,
   hardBreaks: false,
   pageNumbers: false,
+  keepWhole: false, // never split a paragraph, except between facing booklet pages
 };
 
 // A booklet page is half a sheet.
@@ -43,6 +44,7 @@ const setting = (o, v) => {
     align: o.align,
     hardBreaks: o.hardBreaks,
     tidyBreaks: v.tidyBreaks,
+    whole: o.keepWhole ? (o.booklet ? 'turns' : 'pages') : null,
   };
 };
 
@@ -71,7 +73,8 @@ export function biggestSize(prepared, options) {
     else hi = mid;
   }
   // Line breaks can happen to fall better at a slightly larger size, so look a little further up.
-  for (let n = Math.min(top - 1, Math.ceil(lo * 1.05)); n > lo; n--) if (fits(n)) return sizeAt(n);
+  // Whole paragraphs fill pages in bigger jumps, so there it can happen further up.
+  for (let n = Math.min(top - 1, Math.ceil(lo * (o.keepWhole ? 1.2 : 1.05))); n > lo; n--) if (fits(n)) return sizeAt(n);
   return sizeAt(lo);
 }
 

@@ -125,3 +125,54 @@ test('recognises page sizes', () => {
   assert.equal(paperFromCss('@page { margin: 1cm; size: letter landscape }').name, 'US Letter landscape');
   assert.equal(paperFromCss('p { font-size: 12pt }'), null);
 });
+
+// The page or pages that each paragraph landed on. Paragraphs begin with a mark such as "P07".
+function pagesOfParagraphs(r) {
+  const on = [];
+  let current = -1;
+  r.pages.forEach((ops, i) => {
+    for (const o of ops) {
+      const m = /^P(\d+)$/.exec(o.text);
+      if (m) on[(current = Number(m[1]))] = new Set();
+      on[current].add(i + 1);
+    }
+  });
+  return on.map((s) => [...s]);
+}
+
+test('keeps paragraphs whole, except between facing booklet pages', () => {
+  let facing = 0;
+  let plainSplits = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const text = Array.from({ length: 26 }, (_, i) => `P${String(i).padStart(2, '0')} ${prose(25 + ((i * 37 * seed) % 110), i + seed)}`).join('\n\n');
+    const p = prepare(parseText(text), fonts);
+    for (const o of [{ pages: 3 }, { pages: 4, booklet: true }, { pages: 8, booklet: true }]) {
+      const free = fit(p, o);
+      const r = fit(p, { ...o, keepWhole: true });
+      assert.ok(r.size <= free.size && r.size > free.size * 0.75, `${r.size} from ${free.size}`);
+      assert.equal(r.overflow, 0);
+      assert.equal(r.split, 0);
+      assert.equal(drawn(r), drawn(free));
+      plainSplits += pagesOfParagraphs(free).filter((x) => x.length > 1).length;
+      for (const x of pagesOfParagraphs(r)) {
+        if (x.length === 1) continue;
+        assert.ok(o.booklet && x.length === 2 && x[0] % 2 === 0 && x[1] === x[0] + 1, `split over ${x}`);
+        facing++;
+      }
+    }
+  }
+  assert.ok(facing > 0, 'facing pages are used');
+  assert.ok(plainSplits > 0, 'without the option paragraphs do split');
+});
+
+test('a heading stays with its whole paragraph, and a paragraph longer than a page still fits', () => {
+  const para = (text, more = {}) => ({ t: 'p', kind: 'p', align: 'left', before: 0, after: 0.6, runs: [{ text }], ...more });
+  const blocks = Array.from({ length: 10 }, (_, i) => [para(`H${i}`, { kind: 'h', keepNext: true }), para(`P${i} ${prose(70 + i * 9, i + 1)}`)]).flat();
+  const r = fit(prepare({ blocks, warnings: [] }, fonts), { pages: 4, keepWhole: true });
+  assert.equal(r.split, 0);
+  const pageOf = (t) => r.pages.findIndex((ops) => ops.some((o) => o.text === t));
+  for (let i = 0; i < 10; i++) assert.equal(pageOf(`H${i}`), pageOf(`P${i}`));
+  const long = fit(prepare(parseText(prose(3000)), fonts), { pages: 3, keepWhole: true });
+  assert.equal(long.split, 2);
+  assert.equal(long.used, 3);
+});
