@@ -186,6 +186,23 @@ test('saves at the document size, A4 or as a booklet, whichever is chosen', asyn
   assert.equal(await page.textContent('#size option:checked'), 'A4');
 });
 
+test('paragraphs can be kept whole', async () => {
+  await openDoc('whole.txt', Array.from({ length: 24 }, (_, i) => `Start${i} ${prose(40 + ((i * 31) % 70), i + 1)} End${i}`).join('\n\n'));
+  await setCount(3);
+  const splits = async () => {
+    const path = await savePdf();
+    const pages = readPdf(path);
+    assertInk(path, pages, 10);
+    assert.equal(pages.length, 3);
+    const on = (w) => pages.findIndex((p) => p.words.some((k) => k.text === w));
+    return Array.from({ length: 24 }, (_, i) => i).filter((i) => on(`Start${i}`) !== on(`End${i}`)).length;
+  };
+  assert.ok((await splits()) > 0);
+  await page.check('#whole');
+  await settled();
+  assert.equal(await splits(), 0);
+});
+
 test('HTML keeps its structure and nothing hidden or remote gets in', async () => {
   const html = `<html><head><link rel="stylesheet" href="${remote}/a.css"><style>@import url(${remote}/b.css);.x{display:none}h1{background:url(${remote}/c.png)}</style><script>document.title='ran'</script></head><body>
     <h1>Order of Service</h1><p class="x">SECRET</p><p>Hello <b>there</b> all<br>second line</p>

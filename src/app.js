@@ -121,6 +121,7 @@ function options() {
     join: $('join').checked ? Math.max(1, Number($('join-words').value) || 8) : 0,
     hardBreaks: $('breaks').checked,
     pageNumbers: $('numbers').checked,
+    keepWhole: $('whole').checked,
   };
 }
 
@@ -171,6 +172,7 @@ async function update() {
   $('join-row').hidden = !o.join;
   $('duplex-row').hidden = !o.booklet;
   $('sheet-row').hidden = !o.booklet;
+  $('whole-note').hidden = !o.booklet;
   $('sheet-note').hidden = !o.booklet;
   $('sheet-note').textContent = `Each sheet is folded in half, so a booklet page is half of ${o.paper.name}.`;
   $('size-row').hidden = o.booklet;
@@ -209,7 +211,7 @@ async function update() {
       sizes.set(n, n === count ? (result?.size ?? 0) : biggestSize(prepared, { ...o, pages: n * each }));
       showCounts(nearby, count, o, sizes);
     }
-    for (const id of ['gain-join', 'gain-bible', 'gain-url']) $(id).textContent = '';
+    for (const id of ['gain-whole', 'gain-join', 'gain-bible', 'gain-url']) $(id).textContent = '';
     if (slow) return;
     const now = result?.size ?? 0;
     const tell = async (id, make, already) => {
@@ -220,6 +222,12 @@ async function update() {
       $(id).textContent = size > now + 0.04 ? `Would allow ${pt2(size)} instead of ${now ? pt2(now) : 'no fit'}` : 'Would not make the text bigger here';
     };
     const at = { ...o, pages: count * each };
+    if (!o.keepWhole && now) {
+      await breathe();
+      if (stale()) return;
+      const size = biggestSize(prepared, { ...at, keepWhole: true });
+      $('gain-whole').textContent = !size ? 'Would not fit' : size < now - 0.04 ? `Text would be ${pt2(size)} instead of ${pt2(now)}` : 'Would not make the text smaller here';
+    }
     if (!o.join) await tell('gain-join', () => biggestSize(prepared, { ...at, join: Number($('join-words').value) || 8 }));
     for (const kind of ['bible', 'url']) {
       const box = $(`cut-${kind}`);
@@ -291,6 +299,7 @@ function showResult(o, count) {
   const blank = needed * perCount() - r.used;
   if (needed < count) text += ` At the largest text size allowed it only needs ${plural(needed, o.booklet ? 'sheet' : 'page')}.`;
   if (blank) text += ` ${plural(blank, 'page')} at the end ${blank === 1 ? 'is' : 'are'} blank.`;
+  if (r.split) text += ` ${r.split === 1 ? 'One paragraph is' : `${r.split} paragraphs are`} too long to keep whole, so ${r.split === 1 ? 'it is' : 'they are'} still split.`;
   if (o.join && !r.joined) text += ' Joining paragraphs would not help here, so none were joined.';
   $('detail').textContent = text;
   showActions();
